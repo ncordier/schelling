@@ -1,0 +1,110 @@
+# TIPE 2007 — Schelling's model of segregation
+
+*« Le modèle de Schelling et la ségrégation résidentielle »* — a 2006–2007 TIPE (French CPGE
+personal project) by **Nicolas Cordier**: a numerical study of **residential segregation**.
+
+The original 2007 OCaml sources are intentionally **not kept in this repository** — only the
+AI-modernized version and its documentation are (see below).
+
+## The problem
+
+In 1971 Thomas Schelling showed that a city can segregate into large homogeneous
+neighborhoods even when nobody wants that: if each household only mildly prefers some
+neighbors similar to itself, the collective outcome is strong segregation anyway —
+"micromotives do not imply macrobehavior".
+
+The model is a square grid "city". Each cell is an empty home (`0`) or is occupied by one
+of two groups (`1` / `2`). A household is **satisfied** when enough of its 8 neighbors
+belong to the same group; otherwise it moves to a random empty home. Starting from a
+perfectly mixed city, what happens?
+
+```
+segregation index S = average over occupied cells of (same-group neighbors / total neighbors)
+```
+
+S = 0.5 is a perfectly mixed city, S = 1 is fully segregated.
+
+## The original 2007 code (not in this repository)
+
+In 2007 the project was an interactive toplevel script using the stdlib of the time
+(`#use "C:/Program Files/Objective Caml/lib/..."`, `#load "graphics.cma"`). It built the
+city — random or checkerboard fill (in the checkerboard the 4 corners were left empty),
+then a fixed number of homes emptied at random — placed new arrivals into random empty
+cells, counted the 8 neighbors, and defined satisfaction with hardcoded thresholds
+(a = occupied neighbors, b = same-color neighbors: satisfied if a = 0, else b ≥ 1 for
+a < 3, b ≥ 2 for a < 6, b ≥ 3 otherwise). But the script stopped there: **nobody ever
+moved** — the simulation loop did not exist, and the code only ran on the OCaml 3.x/4.0
+toplevel of the time.
+
+## What the AI modernization changed: `schelling.ml`
+
+`schelling.ml` keeps the same model and the same function names (`remplir_alea`,
+`remplir_quadrillage`, `vider`, `nouveaux_arrivants`, `compte_voisins`, `satisfait`,
+`afficher`), rewritten as a standalone program that compiles with any OCaml ≥ 4.08 using
+only the standard library:
+
+| change | original (2007) | `schelling.ml` (AI-modernized) |
+|---|---|---|
+| Build / stdlib | toplevel directives with Windows-only `#use` paths, `#load "graphics.cma"`; does not compile on OCaml ≥ 4 | plain `ocamlopt schelling.ml -o schelling`; modern stdlib (`Random.int`, `Array.length`, `Array.iteri`, …) |
+| Simulation | none — the city is built once, then the script stops | full loop: each generation, arrivals are placed, then every dissatisfied household moves to a random empty home; moves and segregation index printed per generation; run stops at equilibrium |
+| Satisfaction rule | hardcoded neighbor counts (b ≥ 1 / 2 / 3 depending on a) | one fraction parameter: `same/total ≥ --seuil` (default 0.5) |
+| Robustness | `nouveaux_arrivants` crashes once empty homes run out (`Random.int 0` / `hd []`) | arrivals clamped to the number of empty homes; `--seed` for reproducible runs; CLI options for size, init, empty %, arrivals, generations, seuil, output |
+| Output | text grid only (Graphics loaded but never used) | text grid + per-generation stats, `--svg DIR` (one SVG image per generation), `--html FILE` (standalone animated page) — replacing `graphics.cma`, which no longer exists on modern Windows OCaml |
+
+Verified by compiling with OCaml 5.5.2 and running it (results below); two runs with the
+same `--seed` produce byte-identical stats.
+
+## Results (40×40, checkerboard, 10% emptied, seed 42 — reproduced by the commands below)
+
+| seuil | arrivals/gen | S at gen 0 | S final | stops at | interpretation |
+|-------|--------------|-----------|---------|----------|----------------|
+| 0.3 | 0 | 0.492 | 0.523 | gen 11 (equilibrium) | mild preference → almost no segregation |
+| 0.5 | 0 | 0.492 | **0.898** | gen 13 (equilibrium) | half preference → strong clustering |
+| 0.3 | 5 | 0.492 | 0.582 | gen 33 (city full) | arrivals keep filling the empty homes |
+| 0.5 | 5 | 0.492 | **0.865** | gen 33 (city full) | same clustering, then saturation |
+| 0.8 | 5 | 0.492 | ≈0.50 | gen 33 (city full) | nobody can be satisfied → constant moving, stays mixed |
+
+Even a 50% preference takes the city from 0.49 (mixed) to ≈0.9 (clustered) in a dozen
+generations — Schelling's point, reproduced numerically.
+
+## Try it live
+
+Open [`index.html`](index.html) in any browser — or the deployed GitHub Pages site — for a
+standalone page about the project with a **live JavaScript port** of `schelling.ml`: same
+rules, canvas rendering, segregation chart, and sliders for size, seuil, empty %, arrivals
+and init.
+
+## Repository layout
+
+| file | what it is |
+|------|------------|
+| `README.md` | this file |
+| `index.html` | project webpage + live demo (served by GitHub Pages) |
+| `schelling.ml` | the AI-modernized OCaml program (stdlib only, OCaml ≥ 4.08) |
+| `.gitignore` | keeps build artifacts out of the repo |
+
+## Running the OCaml code
+
+```
+ocamlopt schelling.ml -o schelling
+./schelling --size 40 --gens 100 --seuil 0.5 --seed 42 --html out.html --svg out_svg/
+```
+
+Options: `--size n`, `--init checker|random`, `--empty-pct p`, `--arrivals k`,
+`--gens g`, `--seuil f`, `--seed s`, `--print-every k`, `--svg dir`, `--html file`.
+`--svg` writes one SVG image per generation; `--html` writes a standalone animated page
+with all generations.
+
+## History
+
+- **2007**: original interactive toplevel scripts — city setup + satisfaction rule, no
+  simulation loop. Kept out of this repository on purpose (simplicity); they only ran on
+  the OCaml 3.x/4.0 toplevel of the time anyway.
+- **2026**: AI-assisted modernization — `schelling.ml` (changes listed above), this
+  README, and the `index.html` demo page; published via GitHub Pages.
+
+## References
+
+- T. C. Schelling, *Dynamic Models of Segregation*, Journal of Mathematical Sociology 1 (1971), 143–186.
+- T. C. Schelling, *Micromotives and Macrobehavior*, W. W. Norton, 1978 — chapters 1–2.
+- W. A. V. Clark, *Residential Preferences and Neighborhood Racial Segregation: A Test of the Significance of Societal Factors*, Demography 28 (1991), 1–24.

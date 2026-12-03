@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TIPE 2007 — Schelling's segregation model</title>
+<style>
+  :root {
+    --bg: #0d1117; --card: #161b22; --border: #2d333b;
+    --text: #e6edf3; --muted: #8b949e; --accent: #ff7a45; --accent2: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 0 20px 60px; }
+  header {
+    max-width: 980px; margin: 0 auto; padding: 56px 20px 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 { font-size: 2rem; margin: 0 0 6px; }
+  h1 .fr { color: var(--muted); font-weight: 400; font-size: 1.2rem; }
+  h2 { font-size: 1.3rem; margin: 42px 0 12px; color: var(--accent); }
+  .meta { color: var(--muted); font-size: 0.9rem; }
+  .meta code { color: var(--accent2); }
+  section {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px 24px; margin-top: 24px;
+  }
+  code, pre { font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: 0.88em; }
+  code { background: #0d1117; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border); }
+  pre {
+    background: #0d1117; border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto;
+  }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--border); padding: 7px 12px; text-align: left; }
+  th { background: #0d1117; color: var(--accent2); }
+  ul { margin: 8px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  .formula { font-size: 1.05rem; text-align: center; padding: 10px; color: var(--accent2); }
+  /* demo */
+  #demo-views { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; margin: 16px 0 8px; }
+  .view { text-align: center; }
+  .view canvas { background: #0a0e14; border: 1px solid var(--border); border-radius: 8px; display: block; }
+  .view .lbl { color: var(--muted); font-size: 0.8rem; margin-top: 5px; font-family: ui-monospace, monospace; }
+  #controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+  #controls label { color: var(--muted); font-size: 0.9rem; }
+  #controls input[type=range] { vertical-align: middle; }
+  #controls select, #controls button {
+    background: #21262d; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 12px; font-size: 0.9rem; cursor: pointer;
+  }
+  #controls button:hover { border-color: var(--accent); }
+  #stats { font-family: ui-monospace, monospace; font-size: 0.88rem; color: var(--accent2); }
+  .note { color: var(--muted); font-size: 0.85rem; margin-top: 10px; }
+  footer {
+    max-width: 980px; margin: 0 auto; padding: 24px 20px 40px;
+    color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--border);
+  }
+  a { color: var(--accent2); }
+  .legend span { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin: 0 5px 0 12px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Schelling's segregation model <span class="fr">— « Le modèle de Schelling et la ségrégation résidentielle »</span></h1>
+  <div class="meta">
+    TIPE 2006–2007 · Nicolas Cordier · written in <code>OCaml</code> ·
+    a numerical study of how cities segregate on their own
+  </div>
+</header>
+
+<main>
+
+  <section>
+    <h2>The problem</h2>
+    <p>
+      In 1971, Thomas Schelling showed that a city can segregate into large homogeneous
+      neighborhoods <strong>even when nobody wants that</strong>: if each household only
+      mildly prefers to have some neighbors similar to itself, the collective result is
+      strong segregation anyway. His famous summary: <em>“micromotives do not imply
+      macrobehavior.”</em>
+    </p>
+    <p>
+      The model here is a square grid “city”. Each cell is either an empty home
+      (<code>0</code>) or is occupied by one of two groups (<code>1</code> / <code>2</code>).
+      A household is <strong>satisfied</strong> when enough of its 8 neighbors belong to the
+      same group; otherwise it moves to a random empty home. The question: starting from a
+      perfectly mixed city, what happens over time?
+    </p>
+    <p class="formula">segregation index S = average over occupied cells of (same-group neighbors / total neighbors)</p>
+    <p>
+      S = 0.5 means perfectly mixed (each household sees the city-wide 50/50 ratio),
+      S = 1 means fully segregated.
+    </p>
+  </section>
+
+  <section>
+    <h2>The original 2007 model</h2>
+    <p>
+      The original 2007 sources are intentionally not part of this repository. This is the
+      model they defined (the function names are kept in <code>schelling.ml</code>):
+    </p>
+    <ul>
+      <li><strong>City</strong>: <code>ville</code>, an n×n matrix, filled randomly or as a checkerboard
+          (<code>remplir_ville_alea</code> / <code>remplir_ville_quadrillage</code> — in the checkerboard the 4 corners are left empty), then
+          <code>vider_ville</code> empties a fixed number of homes at random.</li>
+      <li><strong>New arrivals</strong>: <code>nouveaux_arrivants</code> places new households into random empty cells.</li>
+      <li><strong>Neighbors</strong>: <code>liste_voisins</code> counts, in the surrounding 3×3 block, the occupied cells
+          and those of the same color (the cell itself excluded).</li>
+      <li><strong>Satisfaction</strong>: with a = occupied neighbors, b = same-color neighbors, <code>satisfait</code> returns
+          true if a = 0, else requires b ≥ 1 (a &lt; 3), b ≥ 2 (a &lt; 6), b ≥ 3 (a ≥ 6).</li>
+    </ul>
+    <p>
+      The 2007 script stopped there — nobody ever moved. The AI-modernized
+      <code>schelling.ml</code> adds the missing loop.
+    </p>
+  </section>
+
+  <section>
+    <h2>Live demo</h2>
+    <p>
+      A small in-browser re-implementation of <code>schelling.ml</code>: same rules — checkerboard or random start,
+      a percentage of homes emptied, a few arrivals per generation (never more than there are empty homes),
+      satisfaction as a <em>fraction</em> of same-group neighbors (<code>seuil</code>), and dissatisfied households
+      moving to a random empty home each generation.
+    </p>
+    <div id="controls">
+      <label>size = <span id="size-val">40</span>
+        <input type="range" id="size-range" min="10" max="80" step="5" value="40">
+      </label>
+      <label>seuil = <span id="seuil-val">0.50</span>
+        <input type="range" id="seuil-range" min="0" max="100" step="5" value="50">
+      </label>
+      <label>empty = <span id="empty-val">10</span>%
+        <input type="range" id="empty-range" min="0" max="40" step="5" value="10">
+      </label>
+      <label>arrivals/gen = <span id="arr-val">5</span>
+        <input type="range" id="arr-range" min="0" max="10" step="1" value="5">
+      </label>
+      <label>init
+        <select id="init-sel">
+          <option value="checker">checkerboard</option>
+          <option value="random">random</option>
+        </select>
+      </label>
+      <button id="btn-run">Pause</button>
+      <button id="btn-step">Step</button>
+      <button id="btn-reset">Reset</button>
+    </div>
+    <div id="demo-views">
+      <div class="view"><canvas id="cv" width="480" height="480"></canvas>
+        <div class="lbl legend">
+          <span style="background:#d62728"></span>group 1
+          <span style="background:#1f77b4"></span>group 2
+          <span style="background:#f0f0f0"></span>empty
+        </div>
+      </div>
+      <div class="view"><canvas id="chart" width="480" height="480"></canvas><div class="lbl">segregation index per generation</div></div>
+    </div>
+    <div id="stats">gen 0 · moves 0 · segregation … · occupied …</div>
+    <p class="note">
+      Watch S climb from ≈0.5 (mixed) toward ≈0.9 even at seuil = 0.5 — Schelling's point.
+      At seuil = 0.8 almost nobody can ever be satisfied: the city keeps churning and stays mixed.
+      With arrivals every generation the city eventually fills up and freezes; set arrivals = 0 for the classic fixed-population run.
+    </p>
+  </section>
+
+  <section>
+    <h2>Results from the OCaml program</h2>
+    <p>
+      <code>schelling.ml</code> on a 40×40 grid, checkerboard start, 10% of homes emptied, seed 42
+      (run it yourself: <code>./schelling --size 40 --gens 100 --seuil 0.5 --seed 42</code>):
+    </p>
+    <table>
+      <tr><th>seuil</th><th>arrivals/gen</th><th>S at gen 0</th><th>S final</th><th>stops at</th><th>what happens</th></tr>
+      <tr><td>0.3</td><td>0</td><td>0.492</td><td>0.523</td><td>gen 11 (equilibrium)</td><td>mild preference → almost no segregation</td></tr>
+      <tr><td>0.5</td><td>0</td><td>0.492</td><td><strong>0.898</strong></td><td>gen 13 (equilibrium)</td><td>half preference → strong clustering</td></tr>
+      <tr><td>0.3</td><td>5</td><td>0.492</td><td>0.582</td><td>gen 33 (city full)</td><td>arrivals keep filling empty homes</td></tr>
+      <tr><td>0.5</td><td>5</td><td>0.492</td><td><strong>0.865</strong></td><td>gen 33 (city full)</td><td>same clustering, then the city saturates</td></tr>
+      <tr><td>0.8</td><td>5</td><td>0.492</td><td>≈0.50</td><td>gen 33 (city full)</td><td>nobody can be satisfied → constant moving, stays mixed</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Project files</h2>
+    <table>
+      <tr><th>file</th><th>what it is</th></tr>
+      <tr><td><code>README.md</code></td><td>Project documentation, including what the AI modernization changed.</td></tr>
+      <tr><td><code>index.html</code></td><td>This page: project summary + live JavaScript demo (served by GitHub Pages).</td></tr>
+      <tr><td><code>schelling.ml</code></td><td>AI-modernized OCaml program (OCaml ≥ 4.08, stdlib only): full move loop, segregation index, crash fixes, text / SVG / HTML output.</td></tr>
+      <tr><td><code>.gitignore</code></td><td>Keeps build artifacts out of the repo.</td></tr>
+
+
+    </table>
+  </section>
+
+  <section>
+    <h2>Running the OCaml code</h2>
+    <pre>ocamlopt schelling.ml -o schelling
+./schelling --size 40 --gens 100 --seuil 0.5 --seed 42 --html out.html --svg out_svg/</pre>
+    <p>
+      Options: <code>--size n</code>, <code>--init checker|random</code>, <code>--empty-pct p</code>,
+      <code>--arrivals k</code>, <code>--gens g</code>, <code>--seuil f</code>, <code>--seed s</code>,
+      <code>--print-every k</code>, <code>--svg dir</code>, <code>--html file</code>.
+      <code>--svg</code> writes one SVG image per generation; <code>--html</code> writes a standalone
+      animated page with all generations.
+    </p>
+    <p>
+      The original 2007 toplevel scripts are intentionally not kept in this repository
+      (they only ran on the OCaml 3.x/4.0 toplevel of the time).
+    </p>
+  </section>
+
+  <section>
+    <h2>References</h2>
+    <ul>
+      <li>T. C. Schelling, <em>Dynamic Models of Segregation</em>, Journal of Mathematical Sociology 1 (1971), 143–186.</li>
+      <li>T. C. Schelling, <em>Micromotives and Macrobehavior</em>, W. W. Norton, 1978 — chapters 1–2.</li>
+      <li>W. A. V. Clark, <em>Residential Preferences and Neighborhood Racial Segregation</em>, Demography 28 (1991), 1–24.</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  TIPE 2007 · « Le modèle de Schelling et la ségrégation résidentielle » · OCaml, 2007 — modernized 2026.
+  This page is a standalone summary with a live JavaScript port of <code>schelling.ml</code>.
+</footer>
+
+<script>
+(() => {
+  // Same rules as schelling.ml
+  let size = 40, seuil = 0.5, emptyPct = 10, arrivals = 5;
+  let grid = new Int16Array(0);
+  let gen = 0, lastMoves = 0, seg = 0, running = true;
+  let history = []; // segregation index per generation
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const chartCv = document.getElementById('chart');
+  const cctx = chartCv.getContext('2d');
+  const statsEl = document.getElementById('stats');
+  const sizeRange = document.getElementById('size-range');
+  const seuilRange = document.getElementById('seuil-range');
+  const emptyRange = document.getElementById('empty-range');
+  const arrRange = document.getElementById('arr-range');
+  const sizeVal = document.getElementById('size-val');
+  const seuilVal = document.getElementById('seuil-val');
+  const emptyVal = document.getElementById('empty-val');
+  const arrVal = document.getElementById('arr-val');
+  const initSel = document.getElementById('init-sel');
+  const btnRun = document.getElementById('btn-run');
+  const btnStep = document.getElementById('btn-step');
+  const btnReset = document.getElementById('btn-reset');
+
+  const cell = (i, j) => i * size + j;
+  const randInt = n => Math.floor(Math.random() * n);
+
+  function reset() {
+    grid = new Int16Array(size * size);
+    for (let i = 0; i < size; i++)
+      for (let j = 0; j < size; j++)
+        grid[cell(i, j)] = initSel.value === 'random'
+          ? 1 + randInt(2)
+          : (((i === 0 || i === size - 1) && (j === 0 || j === size - 1)) ? 0 : (i + j) % 2 + 1);
+    // empty emptyPct% of occupied cells, partial Fisher-Yates
+    const occ = [];
+    for (let k = 0; k < grid.length; k++) if (grid[k] !== 0) occ.push(k);
+    const k = Math.min(occ.length, Math.floor(emptyPct * occ.length / 100));
+    for (let t = 0; t < k; t++) {
+      const r = t + randInt(occ.length - t);
+      const tmp = occ[t]; occ[t] = occ[r]; occ[r] = tmp;
+      grid[occ[t]] = 0;
+    }
+    gen = 0; lastMoves = 0; history = [];
+    seg = indiceSegregation();
+    history.push(seg);
+    render(); renderChart(); updateStats();
+  }
+
+  function empties() {
+    const l = [];
+    for (let k = 0; k < grid.length; k++) if (grid[k] === 0) l.push(k);
+    return l;
+  }
+
+  // (total, same) among the 8 neighbors, the cell itself excluded
+  function compteVoisins(i, j) {
+    const c = grid[cell(i, j)];
+    let total = 0, same = 0;
+    for (let di = -1; di <= 1; di++)
+      for (let dj = -1; dj <= 1; dj++) {
+        if (di === 0 && dj === 0) continue;
+        const a = i + di, b = j + dj;
+        if (a >= 0 && a < size && b >= 0 && b < size && grid[cell(a, b)] !== 0) {
+          total++;
+          if (grid[cell(a, b)] === c) same++;
+        }
+      }
+    return [total, same];
+  }
+
+  const satisfait = (i, j) => {
+    const [t, s] = compteVoisins(i, j);
+    return t === 0 || s / t >= seuil;
+  };
+
+  function indiceSegregation() {
+    let sum = 0, cnt = 0;
+    for (let i = 0; i < size; i++)
+      for (let j = 0; j < size; j++)
+        if (grid[cell(i, j)] !== 0) {
+          cnt++;
+          const [t, s] = compteVoisins(i, j);
+          if (t > 0) sum += s / t;
+        }
+    return cnt === 0 ? 0 : sum / cnt;
+  }
+
+  // one generation: arrivals, then dissatisfied households move to a random empty home
+  function generation() {
+    let emp = empties();
+    const k = Math.min(arrivals, emp.length); // bounded: the 2007 code crashed here
+    for (let n = 0; n < k; n++) {
+      const t = randInt(emp.length);
+      grid[emp[t]] = 1 + randInt(2);
+      emp.splice(t, 1);
+    }
+    const u = [];
+    for (let i = 0; i < size; i++)
+      for (let j = 0; j < size; j++)
+        if (grid[cell(i, j)] !== 0 && !satisfait(i, j)) u.push(cell(i, j));
+    for (let t = 0; t < u.length - 1; t++) { // Fisher-Yates shuffle
+      const r = t + randInt(u.length - t);
+      const tmp = u[t]; u[t] = u[r]; u[r] = tmp;
+    }
+    const empt = empties();
+    let moves = 0;
+    for (const c of u) {
+      if (empt.length === 0) break;
+      const t = randInt(empt.length);
+      grid[empt[t]] = grid[c];
+      grid[c] = 0;
+      empt.splice(t, 1);
+      empt.push(c); // the vacated home becomes available again
+      moves++;
+    }
+    gen++;
+    lastMoves = moves;
+    seg = indiceSegregation();
+    history.push(seg);
+    return moves;
+  }
+
+  const COLORS = { 0: '#f0f0f0', 1: '#d62728', 2: '#1f77b4' };
+
+  function render() {
+    const px = cv.width / size;
+    for (let i = 0; i < size; i++)
+      for (let j = 0; j < size; j++) {
+        ctx.fillStyle = COLORS[grid[cell(i, j)]];
+        ctx.fillRect(j * px, i * px, Math.ceil(px), Math.ceil(px));
+      }
+  }
+
+  function renderChart() {
+    const W = chartCv.width, H = chartCv.height;
+    cctx.clearRect(0, 0, W, H);
+    cctx.fillStyle = '#0a0e14';
+    cctx.fillRect(0, 0, W, H);
+    cctx.strokeStyle = '#2d333b';
+    cctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+    // gridlines at S = 0.5 and 1.0
+    cctx.strokeStyle = '#21262d';
+    for (const s of [0.5, 1.0]) {
+      const y = H - 6 - s * (H - 12);
+      cctx.beginPath(); cctx.moveTo(4, y); cctx.lineTo(W - 4, y); cctx.stroke();
+    }
+    if (history.length > 1) {
+      cctx.strokeStyle = '#58a6ff';
+      cctx.lineWidth = 2;
+      cctx.beginPath();
+      const maxG = Math.max(history.length - 1, 1);
+      history.forEach((s, g) => {
+        const x = 4 + g / maxG * (W - 8);
+        const y = H - 6 - s * (H - 12);
+        if (g === 0) cctx.moveTo(x, y); else cctx.lineTo(x, y);
+      });
+      cctx.stroke();
+      cctx.lineWidth = 1;
+    }
+  }
+
+  function updateStats() {
+    let occ = 0;
+    for (let k = 0; k < grid.length; k++) if (grid[k] !== 0) occ++;
+    statsEl.textContent =
+      `gen ${gen} · moves ${lastMoves} · segregation ${seg.toFixed(3)} · occupied ${occ}/${size * size}`;
+  }
+
+  function frame() {
+    if (running) {
+      generation();
+      render(); renderChart(); updateStats();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  sizeRange.addEventListener('input', () => {
+    size = parseInt(sizeRange.value, 10);
+    sizeVal.textContent = size;
+    reset();
+  });
+  seuilRange.addEventListener('input', () => {
+    seuil = parseInt(seuilRange.value, 10) / 100;
+    seuilVal.textContent = seuil.toFixed(2);
+    reset();
+  });
+  emptyRange.addEventListener('input', () => {
+    emptyPct = parseInt(emptyRange.value, 10);
+    emptyVal.textContent = emptyPct;
+    reset();
+  });
+  arrRange.addEventListener('input', () => {
+    arrivals = parseInt(arrRange.value, 10);
+    arrVal.textContent = arrivals;
+    reset();
+  });
+  initSel.addEventListener('change', reset);
+  btnReset.addEventListener('click', reset);
+  btnStep.addEventListener('click', () => {
+    generation(); render(); renderChart(); updateStats();
+  });
+  btnRun.addEventListener('click', () => {
+    running = !running;
+    btnRun.textContent = running ? 'Pause' : 'Run';
+  });
+
+  reset();
+  requestAnimationFrame(frame);
+
+  // tiny hook so the demo logic can be exercised headlessly (tests)
+  window.__demo = {
+    generation, reset,
+    state: () => ({ gen, lastMoves, seg, size, seuil, grid: Array.from(grid) }),
+  };
+})();
+</script>
+
+</body>
+</html>
