@@ -68,7 +68,7 @@
 <header>
   <h1>Schelling's segregation model <span class="fr">— « Le modèle de Schelling et la ségrégation résidentielle »</span></h1>
   <div class="meta">
-    TIPE 2006–2007 · Nicolas Cordier · written in <code>OCaml</code> ·
+    TIPE 2006–2007 · subject « Évolution ségrégative » · Nicolas Cordier · written in <code>OCaml</code> ·
     a numerical study of how cities segregate on their own
   </div>
 </header>
@@ -102,7 +102,9 @@
     <h2>The original 2007 model</h2>
     <p>
       The original 2007 sources are intentionally not part of this repository. This is the
-      model they defined (the function names are kept in <code>schelling.ml</code>):
+      model they defined (<code>schelling.ml</code> keeps the names <code>nouveaux_arrivants</code>,
+      <code>satisfait</code> and <code>afficher</code>, with shortened equivalents
+      <code>remplir_alea</code>, <code>vider</code> and <code>compte_voisins</code> for the others):
     </p>
     <ul>
       <li><strong>City</strong>: <code>ville</code>, an n×n matrix, filled randomly or as a checkerboard
@@ -117,6 +119,14 @@
     <p>
       The 2007 script stopped there — nobody ever moved. The AI-modernized
       <code>schelling.ml</code> adds the missing loop.
+    </p>
+    <p>
+      Two details from the fiche synoptique: the two groups were called <em>les verts</em> and
+      <em>les noirs</em> (the modern rendering uses red and blue), and the fiche announced more
+      than the surviving code implements — number of colors, per-type population proportions,
+      per-type satisfaction criteria and a freely chosen neighborhood size as parameters, a
+      second matrix of neighbor counts (declared as <code>satisfaction</code> in the code,
+      never used), and a critical value of 0.35 for the fraction of similar neighbors.
     </p>
   </section>
 
@@ -217,8 +227,17 @@
 
   <section>
     <h2>References</h2>
+    <p>From the 2007 fiche synoptique (original project bibliography):</p>
     <ul>
+      <li>Jean-Paul Delahaye, <em>« La ségrégation urbaine : une fatalité ? »</em>, Pour la Science n° 339, p. 90–95, janvier 2006.</li>
       <li>T. C. Schelling, <em>Dynamic Models of Segregation</em>, Journal of Mathematical Sociology 1 (1971), 143–186.</li>
+      <li>R. Pancs et N. J. Vriend, <em>Schelling's spatial proximity model of segregation revisited</em>, Journal of Public Economics 91 (2007), 1–24.</li>
+      <li>A. J. Laurie et N. K. Jaggi, <em>Role of "Vision" in Neighborhood Racial Segregation: A Variant of the Schelling Segregation Model</em>.</li>
+      <li>J.-P. Nadal et M. B. Gordon, <em>Physique Statistique de phénomènes collectifs en sciences économiques et sociales</em>, Mathematical Social Sciences 172 (2005), 65–88.</li>
+      <li>Denis Phan et Jean-Jacques Helluin, pages web citées en 2007 (liens d'époque, aujourd'hui hors ligne).</li>
+    </ul>
+    <p>Added later:</p>
+    <ul>
       <li>T. C. Schelling, <em>Micromotives and Macrobehavior</em>, W. W. Norton, 1978 — chapters 1–2.</li>
       <li>W. A. V. Clark, <em>Residential Preferences and Neighborhood Racial Segregation</em>, Demography 28 (1991), 1–24.</li>
     </ul>

@@ -1,7 +1,8 @@
 # TIPE 2007 — Schelling's model of segregation
 
 *« Le modèle de Schelling et la ségrégation résidentielle »* — a 2006–2007 TIPE (French CPGE
-personal project) by **Nicolas Cordier**: a numerical study of **residential segregation**.
+personal project) by **Nicolas Cordier**, whose declared subject on the fiche synoptique was
+**« Évolution ségrégative »**: a numerical study of **residential segregation**.
 
 The original 2007 OCaml sources are intentionally **not kept in this repository** — only the
 AI-modernized version and its documentation are (see below).
@@ -27,7 +28,8 @@ S = 0.5 is a perfectly mixed city, S = 1 is fully segregated.
 ## The original 2007 code (not in this repository)
 
 In 2007 the project was an interactive toplevel script using the stdlib of the time
-(`#use "C:/Program Files/Objective Caml/lib/..."`, `#load "graphics.cma"`). It built the
+(`#use "C:/Program Files/Objective Caml/lib/..."`, `#load "graphics.cma"`; the fiche calls it
+Caml Light, the surviving source is Objective Caml 3.x). It built the
 city — random or checkerboard fill (in the checkerboard the 4 corners were left empty),
 then a fixed number of homes emptied at random — placed new arrivals into random empty
 cells, counted the 8 neighbors, and defined satisfaction with hardcoded thresholds
@@ -36,11 +38,22 @@ a < 3, b ≥ 2 for a < 6, b ≥ 3 otherwise). But the script stopped there: **no
 moved** — the simulation loop did not exist, and the code only ran on the OCaml 3.x/4.0
 toplevel of the time.
 
+The fiche synoptique announced more than the surviving code implements: parameters for the
+number of colors, the per-type population proportions, per-type satisfaction criteria and a
+freely chosen neighborhood size; a second matrix of neighbor-count vectors updated each
+iteration (declared as `satisfaction` in the code, never used); and two segregation
+criteria — the mean percentage of similar neighbors and the percentage of inhabitants whose
+neighbors are *all* similar to themselves. The code as written only implements the
+immediate 3×3 neighborhood, two colors at 50/50, a single criterion and the first
+segregation measure.
+
 ## What the AI modernization changed: `schelling.ml`
 
-`schelling.ml` keeps the same model and the same function names (`remplir_alea`,
-`remplir_quadrillage`, `vider`, `nouveaux_arrivants`, `compte_voisins`, `satisfait`,
-`afficher`), rewritten as a standalone program that compiles with any OCaml ≥ 4.08 using
+`schelling.ml` keeps the same model, with the original function names where possible
+(`nouveaux_arrivants`, `satisfait`, `afficher`) and shortened equivalents elsewhere
+(`remplir_ville_alea` → `remplir_alea`, `remplir_ville_quadrillage` → `remplir_quadrillage`,
+`vider_ville` → `vider`, `liste_voisins` → `compte_voisins`),
+rewritten as a standalone program that compiles with any OCaml ≥ 4.08 using
 only the standard library:
 
 | change | original (2007) | `schelling.ml` (AI-modernized) |
@@ -65,7 +78,9 @@ same `--seed` produce byte-identical stats.
 | 0.8 | 5 | 0.492 | ≈0.50 | gen 33 (city full) | nobody can be satisfied → constant moving, stays mixed |
 
 Even a 50% preference takes the city from 0.49 (mixed) to ≈0.9 (clustered) in a dozen
-generations — Schelling's point, reproduced numerically.
+generations — Schelling's point, reproduced numerically. The 2007 fiche synoptique reported
+a critical value of 0.35 for the fraction of similar neighbors, which sits between the 0.3
+row above (almost no segregation) and the 0.5 row (strong clustering).
 
 ## Try it live
 
@@ -97,14 +112,25 @@ with all generations.
 
 ## History
 
-- **2007**: original interactive toplevel scripts — city setup + satisfaction rule, no
-  simulation loop. Kept out of this repository on purpose (simplicity); they only ran on
+- **2007**: subject « Évolution ségrégative » (fiche synoptique); original interactive
+  toplevel scripts — city setup + satisfaction rule, no simulation loop. Kept out of this
+  repository on purpose (simplicity); they only ran on
   the OCaml 3.x/4.0 toplevel of the time anyway.
 - **2026**: AI-assisted modernization — `schelling.ml` (changes listed above), this
   README, and the `index.html` demo page; published via GitHub Pages.
 
 ## References
 
+From the 2007 fiche synoptique (original project bibliography):
+
+- Jean-Paul Delahaye, *« La ségrégation urbaine : une fatalité ? »*, Pour la Science n° 339, p. 90–95, janvier 2006.
 - T. C. Schelling, *Dynamic Models of Segregation*, Journal of Mathematical Sociology 1 (1971), 143–186.
+- R. Pancs et N. J. Vriend, *Schelling's spatial proximity model of segregation revisited*, Journal of Public Economics 91 (2007), 1–24.
+- A. J. Laurie et N. K. Jaggi, *Role of "Vision" in Neighborhood Racial Segregation: A Variant of the Schelling Segregation Model*.
+- J.-P. Nadal et M. B. Gordon, *Physique Statistique de phénomènes collectifs en sciences économiques et sociales*, Mathematical Social Sciences 172 (2005), 65–88.
+- Denis Phan et Jean-Jacques Helluin, pages web citées en 2007 (liens d'époque, aujourd'hui hors ligne).
+
+Added later:
+
 - T. C. Schelling, *Micromotives and Macrobehavior*, W. W. Norton, 1978 — chapters 1–2.
 - W. A. V. Clark, *Residential Preferences and Neighborhood Racial Segregation: A Test of the Significance of Societal Factors*, Demography 28 (1991), 1–24.
