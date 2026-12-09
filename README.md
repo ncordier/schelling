@@ -43,9 +43,10 @@ number of colors, the per-type population proportions, per-type satisfaction cri
 freely chosen neighborhood size; a second matrix of neighbor-count vectors updated each
 iteration (declared as `satisfaction` in the code, never used); and two segregation
 criteria — the mean percentage of similar neighbors and the percentage of inhabitants whose
-neighbors are *all* similar to themselves. The code as written only implements the
-immediate 3×3 neighborhood, two colors at 50/50, a single criterion and the first
-segregation measure.
+neighbors are *all* similar to themselves. The surviving code implements only the
+immediate 3×3 neighborhood, two colors at 50/50 and a single satisfaction criterion —
+and no segregation measure at all (the modernized `schelling.ml` adds the first of the
+two criteria).
 
 ## What the AI modernization changed: `schelling.ml`
 
@@ -61,7 +62,7 @@ only the standard library:
 | Build / stdlib | toplevel directives with Windows-only `#use` paths, `#load "graphics.cma"`; does not compile on OCaml ≥ 4 | plain `ocamlopt schelling.ml -o schelling`; modern stdlib (`Random.int`, `Array.length`, `Array.iteri`, …) |
 | Simulation | none — the city is built once, then the script stops | full loop: each generation, arrivals are placed, then every dissatisfied household moves to a random empty home; moves and segregation index printed per generation; run stops at equilibrium |
 | Satisfaction rule | hardcoded neighbor counts (b ≥ 1 / 2 / 3 depending on a) | one fraction parameter: `same/total ≥ --seuil` (default 0.5) |
-| Robustness | `nouveaux_arrivants` crashes once empty homes run out (`Random.int 0` / `hd []`) | arrivals clamped to the number of empty homes; `--seed` for reproducible runs; CLI options for size, init, empty %, arrivals, generations, seuil, output |
+| Robustness | `nouveaux_arrivants` crashes once empty homes run out (`Random.int 0`) | arrivals clamped to the number of empty homes; `--seed` for reproducible runs; CLI options for size, init, empty %, arrivals, generations, seuil, output |
 | Output | text grid only (Graphics loaded but never used) | text grid + per-generation stats, `--svg DIR` (one SVG image per generation), `--html FILE` (standalone animated page) — replacing `graphics.cma`, which no longer exists on modern Windows OCaml |
 
 Verified by compiling with OCaml 5.5.2 and running it (results below); two runs with the
@@ -128,7 +129,7 @@ From the 2007 fiche synoptique (original project bibliography):
 - R. Pancs et N. J. Vriend, *Schelling's spatial proximity model of segregation revisited*, Journal of Public Economics 91 (2007), 1–24.
 - A. J. Laurie et N. K. Jaggi, *Role of "Vision" in Neighborhood Racial Segregation: A Variant of the Schelling Segregation Model*.
 - J.-P. Nadal et M. B. Gordon, *Physique Statistique de phénomènes collectifs en sciences économiques et sociales*, Mathematical Social Sciences 172 (2005), 65–88.
-- Denis Phan et Jean-Jacques Helluin, pages web citées en 2007 (liens d'époque, aujourd'hui hors ligne).
+- Denis Phan, http://perso.univ-rennes1.fr/denis.phan/complexe/schellingfr.html, et Jean-Jacques Helluin, http://perso.orange.fr/jjh/ifu/modelisation/modele_de_schelling.htm (liens cités en 2007, aujourd'hui hors ligne).
 
 Added later:
 
