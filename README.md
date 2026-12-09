@@ -34,9 +34,11 @@ city — random or checkerboard fill (in the checkerboard the 4 corners were lef
 then a fixed number of homes emptied at random — placed new arrivals into random empty
 cells, counted the 8 neighbors, and defined satisfaction with hardcoded thresholds
 (a = occupied neighbors, b = same-color neighbors: satisfied if a = 0, else b ≥ 1 for
-a < 3, b ≥ 2 for a < 6, b ≥ 3 otherwise). But the script stopped there: **nobody ever
-moved** — the simulation loop did not exist, and the code only ran on the OCaml 3.x/4.0
-toplevel of the time.
+a < 3, b ≥ 2 for a < 6, b ≥ 3 otherwise). But in this archived file the script stops
+there — no generation loop, nobody moves. The fiche synoptique describes per-iteration
+updates of the two matrices and a list of dissatisfied households, so the interactive
+session went further than this surviving file; the code only ran on the OCaml 3.x/4.0
+toplevel of the time anyway.
 
 The fiche synoptique announced more than the surviving code implements: parameters for the
 number of colors, the per-type population proportions, per-type satisfaction criteria and a
@@ -60,7 +62,7 @@ only the standard library:
 | change | original (2007) | `schelling.ml` (AI-modernized) |
 |---|---|---|
 | Build / stdlib | toplevel directives with Windows-only `#use` paths, `#load "graphics.cma"`; does not compile on OCaml ≥ 4 | plain `ocamlopt schelling.ml -o schelling`; modern stdlib (`Random.int`, `Array.length`, `Array.iteri`, …) |
-| Simulation | none — the city is built once, then the script stops | full loop: each generation, arrivals are placed, then every dissatisfied household moves to a random empty home; moves and segregation index printed per generation; run stops at equilibrium |
+| Simulation | none in the archived file — it stops after setup (the fiche describes the per-iteration updates of the full session) | full loop: each generation, arrivals are placed, then every dissatisfied household moves to a random empty home; moves and segregation index printed per generation; run stops at equilibrium |
 | Satisfaction rule | hardcoded neighbor counts (b ≥ 1 / 2 / 3 depending on a) | one fraction parameter: `same/total ≥ --seuil` (default 0.5) |
 | Robustness | `nouveaux_arrivants` crashes once empty homes run out (`Random.int 0`) | arrivals clamped to the number of empty homes; `--seed` for reproducible runs; CLI options for size, init, empty %, arrivals, generations, seuil, output |
 | Output | text grid only (Graphics loaded but never used) | text grid + per-generation stats, `--svg DIR` (one SVG image per generation), `--html FILE` (standalone animated page) — replacing `graphics.cma`, which no longer exists on modern Windows OCaml |
@@ -114,8 +116,9 @@ with all generations.
 ## History
 
 - **2007**: subject « Évolution ségrégative » (fiche synoptique); original interactive
-  toplevel scripts — city setup + satisfaction rule, no simulation loop. Kept out of this
-  repository on purpose (simplicity); they only ran on
+  toplevel scripts — the archived file holds the city setup + satisfaction rule, with no
+  simulation loop (the fiche describes the full session's per-iteration updates). Kept out
+  of this repository on purpose (simplicity); they only ran on
   the OCaml 3.x/4.0 toplevel of the time anyway.
 - **2026**: AI-assisted modernization — `schelling.ml` (changes listed above), this
   README, and the `index.html` demo page; published via GitHub Pages.
