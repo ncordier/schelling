@@ -92,6 +92,7 @@
       perfectly mixed city, what happens over time?
     </p>
     <p class="formula">segregation index S = average over occupied cells of (same-group neighbors / total neighbors)</p>
+    <p class="note">Occupied cells with no occupied neighbors count as 0 in S.</p>
     <p>
       S = 0.5 means perfectly mixed (each household sees the city-wide 50/50 ratio),
       S = 1 means fully segregated.
@@ -261,8 +262,10 @@
   // Same rules as schelling.ml
   let size = 40, seuil = 0.5, emptyPct = 10, arrivals = 5;
   let grid = new Int16Array(0);
-  let gen = 0, lastMoves = 0, seg = 0, running = true;
-  let history = []; // segregation index per generation
+  let gen = 0, lastMoves = 0, lastUnhappy = 0, lastEmpty = 0;
+  let seg = 0, running = true, finished = false;
+  const maxHistory = 1000;
+  let history = []; // recent segregation index per generation
 
   const cv = document.getElementById('cv');
   const ctx = cv.getContext('2d');
@@ -301,7 +304,9 @@
       const tmp = occ[t]; occ[t] = occ[r]; occ[r] = tmp;
       grid[occ[t]] = 0;
     }
-    gen = 0; lastMoves = 0; history = [];
+    gen = 0; lastMoves = 0; lastUnhappy = 0; lastEmpty = empties().length;
+    finished = false; btnRun.disabled = false; history = [];
+    btnRun.textContent = running ? 'Pause' : 'Run';
     seg = indiceSegregation();
     history.push(seg);
     render(); renderChart(); updateStats();
@@ -334,6 +339,7 @@
     return t === 0 || s / t >= seuil;
   };
 
+  // Occupied cells with no occupied neighbors contribute 0 to the average.
   function indiceSegregation() {
     let sum = 0, cnt = 0;
     for (let i = 0; i < size; i++)
@@ -359,11 +365,13 @@
     for (let i = 0; i < size; i++)
       for (let j = 0; j < size; j++)
         if (grid[cell(i, j)] !== 0 && !satisfait(i, j)) u.push(cell(i, j));
+    lastUnhappy = u.length;
     for (let t = 0; t < u.length - 1; t++) { // Fisher-Yates shuffle
       const r = t + randInt(u.length - t);
       const tmp = u[t]; u[t] = u[r]; u[r] = tmp;
     }
     const empt = empties();
+    lastEmpty = empt.length;
     let moves = 0;
     for (const c of u) {
       if (empt.length === 0) break;
@@ -378,6 +386,7 @@
     lastMoves = moves;
     seg = indiceSegregation();
     history.push(seg);
+    if (history.length > maxHistory) history.splice(0, history.length - maxHistory);
     return moves;
   }
 
@@ -427,11 +436,20 @@
       `gen ${gen} · moves ${lastMoves} · segregation ${seg.toFixed(3)} · occupied ${occ}/${size * size}`;
   }
 
-  function frame() {
-    if (running) {
-      generation();
-      render(); renderChart(); updateStats();
+  function advance() {
+    if (finished) return;
+    generation();
+    render(); renderChart(); updateStats();
+    if (lastEmpty === 0 || (lastUnhappy === 0 && arrivals === 0)) {
+      finished = true;
+      running = false;
+      btnRun.textContent = 'Run';
+      btnRun.disabled = true;
     }
+  }
+
+  function frame() {
+    if (running) advance();
     requestAnimationFrame(frame);
   }
 
@@ -457,10 +475,9 @@
   });
   initSel.addEventListener('change', reset);
   btnReset.addEventListener('click', reset);
-  btnStep.addEventListener('click', () => {
-    generation(); render(); renderChart(); updateStats();
-  });
+  btnStep.addEventListener('click', () => advance());
   btnRun.addEventListener('click', () => {
+    if (finished) return;
     running = !running;
     btnRun.textContent = running ? 'Pause' : 'Run';
   });
@@ -471,7 +488,8 @@
   // tiny hook so the demo logic can be exercised headlessly (tests)
   window.__demo = {
     generation, reset,
-    state: () => ({ gen, lastMoves, seg, size, seuil, grid: Array.from(grid) }),
+    state: () => ({ gen, lastMoves, lastUnhappy, lastEmpty, seg, size, seuil,
+      finished, historyLength: history.length, grid: Array.from(grid) }),
   };
 })();
 </script>

@@ -67,7 +67,13 @@ let parse_args () =
     "usage : schelling [options]" ;
   let c = !c in
   if c.size < 2 then invalid_arg "size >= 2 requis" ;
-  if c.seuil < 0.0 || c.seuil > 1.0 then invalid_arg "seuil dans [0,1] requis" ;
+  if c.seuil <> c.seuil || c.seuil < 0.0 || c.seuil > 1.0 then
+    invalid_arg "seuil dans [0,1] requis" ;
+  if c.empty_pct <> c.empty_pct || c.empty_pct < 0.0 || c.empty_pct > 100.0 then
+    invalid_arg "empty-pct dans [0,100] requis" ;
+  if c.arrivals < 0 then invalid_arg "arrivals >= 0 requis" ;
+  if c.gens < 0 then invalid_arg "gens >= 0 requis" ;
+  if c.print_every < 0 then invalid_arg "print-every >= 0 requis" ;
   if c.init <> "checker" && c.init <> "random" then invalid_arg "init : checker ou random" ;
   c
 
@@ -75,6 +81,12 @@ let parse_args () =
 
 (* 0 = logement vide, 1 et 2 = les deux groupes *)
 type t = int array array
+
+type generation_result = {
+  moves : int;
+  unhappy : int;
+  empty_homes : int;
+}
 
 let make n = Array.make_matrix n n 0
 
@@ -157,7 +169,8 @@ let satisfait seuil v i j =
   total = 0 || Float.of_int same /. Float.of_int total >= seuil
 
 (* indice de ségrégation : moyenne, sur les logements occupés, de la
-   fraction de voisins de même couleur *)
+   fraction de voisins de même couleur ; les logements sans voisin occupé
+   comptent pour 0 *)
 let indice_segregation v =
   let sum = ref 0.0 and cnt = ref 0 in
   Array.iteri (fun i row ->
@@ -175,7 +188,8 @@ let nb_occupes v =
   !c
 
 (* une génération : arrivées, puis déménagement des insatisfaits vers un
-   logement vide au hasard. Renvoie le nombre de déménagements. *)
+   logement vide au hasard. Renvoie les compteurs nécessaires pour décider
+   si la simulation est terminée. *)
 let generation seuil arrivals v =
   nouveaux_arrivants v arrivals ;
   let unhappy = ref [] in
@@ -205,7 +219,7 @@ let generation seuil arrivals v =
       empties := newe ;
       incr moves
     end) u ;
-  !moves
+  { moves = !moves; unhappy = m; empty_homes = Array.length !empties }
 
 (* ---------------- affichage ---------------- *)
 
@@ -246,10 +260,10 @@ let ensure_dir d =
       else Printf.sprintf "mkdir -p '%s'" d in
     ignore (Sys.command cmd)
 
-let write_svg dir g v =
+let write_svg dir g svg =
   ensure_dir dir ;
   let oc = open_out (Filename.concat dir (Printf.sprintf "gen_%04d.svg" g)) in
-  output_string oc (svg_of_ville v) ;
+  output_string oc svg ;
   close_out oc
 
 (* page HTML autonome : toutes les générations en SVG inline + petit lecteur JS *)
@@ -289,20 +303,31 @@ let () =
   let frames = ref [] in
   let stats g moves =
     let seg = indice_segregation v in
+    let svg =
+      if cfg.svg_dir <> None || cfg.html <> None then Some (svg_of_ville v)
+      else None
+    in
     Printf.printf "gen %3d  demenagements=%3d  segregation=%.3f  occupes=%d/%d\n"
       g moves seg (nb_occupes v) (cfg.size * cfg.size) ;
-    (match cfg.svg_dir with Some d -> write_svg d g v | None -> ()) ;
-    frames := (g, (moves, seg, svg_of_ville v)) :: !frames
+    (match cfg.svg_dir, svg with
+     | Some d, Some svg -> write_svg d g svg
+     | _ -> ()) ;
+    (match cfg.html, svg with
+     | Some _, Some svg -> frames := (g, (moves, seg, svg)) :: !frames
+     | _ -> ())
   in
   stats 0 0 ;
   if cfg.print_every > 0 then afficher v ;
   let rec loop g =
     if g > cfg.gens then ()
     else begin
-      let moves = generation cfg.seuil cfg.arrivals v in
-      stats g moves ;
+      let result = generation cfg.seuil cfg.arrivals v in
+      stats g result.moves ;
       if cfg.print_every > 0 && g mod cfg.print_every = 0 then afficher v ;
-      if moves = 0 then Printf.printf "équilibre atteint (gen %d)\n" g
+      if result.empty_homes = 0 then
+        Printf.printf "grille pleine : plus de logements vides (gen %d)\n" g
+      else if result.unhappy = 0 && cfg.arrivals = 0 then
+        Printf.printf "équilibre atteint (gen %d)\n" g
       else loop (g + 1)
     end
   in

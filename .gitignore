@@ -1,1 +1,7 @@
 archive/
+schelling
+*.cmi
+*.cmx
+*.o
+out.html
+out_svg/

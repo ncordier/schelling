@@ -20,7 +20,8 @@ belong to the same group; otherwise it moves to a random empty home. Starting fr
 perfectly mixed city, what happens?
 
 ```
-segregation index S = average over occupied cells of (same-group neighbors / total neighbors)
+segregation index S = average over occupied cells of (same-group neighbors / total neighbors),
+                      counting cells with no occupied neighbors as 0
 ```
 
 S = 0.5 is a perfectly mixed city, S = 1 is fully segregated.
@@ -62,7 +63,7 @@ only the standard library:
 | change | original (2007) | `schelling.ml` (AI-modernized) |
 |---|---|---|
 | Build / stdlib | toplevel directives with Windows-only `#use` paths, `#load "graphics.cma"`; does not compile on OCaml ≥ 4 | plain `ocamlopt schelling.ml -o schelling`; modern stdlib (`Random.int`, `Array.length`, `Array.iteri`, …) |
-| Simulation | none in the archived file — it stops after setup (the fiche describes the per-iteration updates of the full session) | full loop: each generation, arrivals are placed, then every dissatisfied household moves to a random empty home; moves and segregation index printed per generation; run stops at equilibrium |
+| Simulation | none in the archived file — it stops after setup (the fiche describes the per-iteration updates of the full session) | full loop: each generation, arrivals are placed, then every dissatisfied household moves to a random empty home; moves and segregation index printed per generation; run stops at equilibrium, when the grid is full, or at `--gens` |
 | Satisfaction rule | hardcoded neighbor counts (b ≥ 1 / 2 / 3 depending on a) | one fraction parameter: `same/total ≥ --seuil` (default 0.5) |
 | Robustness | `nouveaux_arrivants` crashes once empty homes run out (`Random.int 0`) | arrivals clamped to the number of empty homes; `--seed` for reproducible runs; CLI options for size, init, empty %, arrivals, generations, seuil, output |
 | Output | text grid only (Graphics loaded but never used) | text grid + per-generation stats, `--svg DIR` (one SVG image per generation), `--html FILE` (standalone animated page) — replacing `graphics.cma`, which no longer exists on modern Windows OCaml |
@@ -78,7 +79,7 @@ same `--seed` produce byte-identical stats.
 | 0.5 | 0 | 0.492 | **0.898** | gen 13 (equilibrium) | half preference → strong clustering |
 | 0.3 | 5 | 0.492 | 0.582 | gen 33 (city full) | arrivals keep filling the empty homes |
 | 0.5 | 5 | 0.492 | **0.865** | gen 33 (city full) | same clustering, then saturation |
-| 0.8 | 5 | 0.492 | ≈0.50 | gen 33 (city full) | nobody can be satisfied → constant moving, stays mixed |
+| 0.8 | 5 | 0.492 | ≈0.50 | gen 33 (city full) | very few can be satisfied → constant moving, stays mixed |
 
 Even a 50% preference takes the city from 0.49 (mixed) to ≈0.9 (clustered) in a dozen
 generations — Schelling's point, reproduced numerically. The 2007 fiche synoptique reported
@@ -111,7 +112,8 @@ ocamlopt schelling.ml -o schelling
 Options: `--size n`, `--init checker|random`, `--empty-pct p`, `--arrivals k`,
 `--gens g`, `--seuil f`, `--seed s`, `--print-every k`, `--svg dir`, `--html file`.
 `--svg` writes one SVG image per generation; `--html` writes a standalone animated page
-with all generations.
+with all generations. `empty-pct` must be in `[0,100]`; `arrivals`, `gens`, and
+`print-every` must be nonnegative.
 
 ## History
 
