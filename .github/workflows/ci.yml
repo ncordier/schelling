@@ -20,6 +20,6 @@ jobs:
         with:
           ocaml-compiler: "5.3.0"
       - name: Compile
-        run: ocamlopt schelling.ml -o schelling
+        run: opam exec -- ocamlopt schelling.ml -o schelling
       - name: Test
-        run: node --test tests/demo.test.js tests/cli.test.js
+        run: opam exec -- node --test tests/demo.test.js tests/cli.test.js
