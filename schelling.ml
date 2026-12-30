@@ -123,25 +123,43 @@ let emplacements_vides v =
     Array.iteri (fun j c -> if c = 0 then l := (i, j) :: !l) row) v ;
   Array.of_list !l
 
+type vacancies = {
+  cells : (int * int) array;
+  mutable length : int;
+}
+
+let vacancies_of_ville v =
+  let cells = emplacements_vides v in
+  { cells; length = Array.length cells }
+
 (* retire l'élément d'indice i (échange avec le dernier) *)
-let remove_at a i =
-  let n = Array.length a in
-  a.(i) <- a.(n - 1) ;
-  Array.sub a 0 (n - 1)
+let remove_at v i =
+  let last = v.length - 1 in
+  v.cells.(i) <- v.cells.(last) ;
+  v.length <- last
+
+let take_random v =
+  let i = Random.int v.length in
+  let cell = v.cells.(i) in
+  remove_at v i ;
+  cell
+
+let take_random_for_move v source =
+  let i = Random.int v.length in
+  let last = v.length - 1 in
+  let cell = v.cells.(i) in
+  v.cells.(i) <- v.cells.(last) ;
+  v.cells.(last) <- source ;
+  cell
 
 (* k nouveaux arrivants placés au hasard dans des logements vides.
    k est borné au nombre de logements vides : plus de plantage. *)
 let nouveaux_arrivants v k =
-  let empties = ref (emplacements_vides v) in
-  let k = min k (Array.length !empties) in
+  let empties = vacancies_of_ville v in
+  let k = min k empties.length in
   for _ = 1 to k do
-    let e = Array.length !empties in
-    if e > 0 then begin
-      let t = Random.int e in
-      let (i, j) = !empties.(t) in
-      v.(i).(j) <- Random.int 2 + 1 ;
-      empties := remove_at !empties t
-    end
+    let (i, j) = take_random empties in
+    v.(i).(j) <- Random.int 2 + 1
   done
 
 (* (total, mêmes) parmi les 8 voisins, la cellule elle-même exclue *)
@@ -202,24 +220,16 @@ let generation seuil arrivals v =
     let r = t + Random.int (m - t) in
     let tmp = u.(t) in u.(t) <- u.(r); u.(r) <- tmp
   done ;
-  let empties = ref (emplacements_vides v) in
+  let empties = vacancies_of_ville v in
   let moves = ref 0 in
   Array.iter (fun (i, j) ->
-    let e = Array.length !empties in
-    if e > 0 then begin
-      let t = Random.int e in
-      let (a, b) = !empties.(t) in
+    if empties.length > 0 then begin
+      let (a, b) = take_random_for_move empties (i, j) in
       v.(a).(b) <- v.(i).(j) ;
       v.(i).(j) <- 0 ;
-      (* le logement quitté redevient vide ; on le remet dans la liste *)
-      let newe = Array.make e (0, 0) in
-      Array.blit !empties 0 newe 0 t ;
-      Array.blit !empties (t + 1) newe t (e - 1 - t) ;
-      newe.(e - 1) <- (i, j) ;
-      empties := newe ;
       incr moves
     end) u ;
-  { moves = !moves; unhappy = m; empty_homes = Array.length !empties }
+  { moves = !moves; unhappy = m; empty_homes = empties.length }
 
 (* ---------------- affichage ---------------- *)
 
@@ -254,11 +264,18 @@ let svg_of_ville v =
   Buffer.contents b
 
 let ensure_dir d =
-  if not (Sys.file_exists d) then
+  if Sys.file_exists d then begin
+    if not (Sys.is_directory d) then
+      failwith (Printf.sprintf "chemin de sortie non dossier : %s" d)
+  end else begin
+    let quoted = Filename.quote d in
     let cmd = if Sys.os_type = "Win32"
-      then Printf.sprintf "mkdir \"%s\"" d
-      else Printf.sprintf "mkdir -p '%s'" d in
-    ignore (Sys.command cmd)
+      then Printf.sprintf "mkdir %s" quoted
+      else Printf.sprintf "mkdir -p %s" quoted in
+    let status = Sys.command cmd in
+    if status <> 0 then
+      failwith (Printf.sprintf "création impossible de %s (code %d)" d status)
+  end
 
 let write_svg dir g svg =
   ensure_dir dir ;

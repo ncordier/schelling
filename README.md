@@ -24,7 +24,10 @@ segregation index S = average over occupied cells of (same-group neighbors / tot
                       counting cells with no occupied neighbors as 0
 ```
 
-S = 0.5 is a perfectly mixed city, S = 1 is fully segregated.
+S is a descriptive local average, not a normalized segregation index. It is typically near
+0.5 in a balanced, well-mixed 50/50 city, and large same-group clusters push it toward 1.
+Neither value alone proves a particular global arrangement; comparisons are most meaningful
+at similar group proportions and vacancy rates.
 
 ## The original 2007 code (not in this repository)
 
@@ -68,20 +71,20 @@ only the standard library:
 | Robustness | `nouveaux_arrivants` crashes once empty homes run out (`Random.int 0`) | arrivals clamped to the number of empty homes; `--seed` for reproducible runs; CLI options for size, init, empty %, arrivals, generations, seuil, output |
 | Output | text grid only (Graphics loaded but never used) | text grid + per-generation stats, `--svg DIR` (one SVG image per generation), `--html FILE` (standalone animated page) — replacing `graphics.cma`, which no longer exists on modern Windows OCaml |
 
-Verified by compiling with OCaml 5.5.2 and running it (results below); two runs with the
-same `--seed` produce byte-identical stats.
+Verified by compiling with OCaml 5.3.0 and running the test suite (results below); two runs
+with the same `--seed` produce byte-identical stats.
 
 ## Results (40×40, checkerboard, 10% emptied, seed 42 — reproduced by the commands below)
 
 | seuil | arrivals/gen | S at gen 0 | S final | stops at | interpretation |
 |-------|--------------|-----------|---------|----------|----------------|
-| 0.3 | 0 | 0.492 | 0.523 | gen 11 (equilibrium) | mild preference → almost no segregation |
-| 0.5 | 0 | 0.492 | **0.898** | gen 13 (equilibrium) | half preference → strong clustering |
-| 0.3 | 5 | 0.492 | 0.582 | gen 33 (city full) | arrivals keep filling the empty homes |
-| 0.5 | 5 | 0.492 | **0.865** | gen 33 (city full) | same clustering, then saturation |
-| 0.8 | 5 | 0.492 | ≈0.50 | gen 33 (city full) | very few can be satisfied → constant moving, stays mixed |
+| 0.3 | 0 | 0.492 | 0.523 | gen 17 (equilibrium) | mild preference → almost no segregation |
+| 0.5 | 0 | 0.492 | **0.883** | gen 19 (equilibrium) | half preference → strong clustering |
+| 0.3 | 5 | 0.492 | 0.608 | gen 33 (city full) | arrivals keep filling the empty homes |
+| 0.5 | 5 | 0.492 | **0.866** | gen 33 (city full) | same clustering, then saturation |
+| 0.8 | 5 | 0.492 | 0.501 | gen 33 (city full) | very few are initially satisfied → churning until saturation |
 
-Even a 50% preference takes the city from 0.49 (mixed) to ≈0.9 (clustered) in a dozen
+Even a 50% preference takes the city from 0.49 (mixed) to ≈0.9 (clustered) in under twenty
 generations — Schelling's point, reproduced numerically. The 2007 fiche synoptique reported
 a critical value of 0.35 for the fraction of similar neighbors, which sits between the 0.3
 row above (almost no segregation) and the 0.5 row (strong clustering).
@@ -90,8 +93,9 @@ row above (almost no segregation) and the 0.5 row (strong clustering).
 
 Open [`index.html`](index.html) in any browser — or the deployed GitHub Pages site — for a
 standalone page about the project with a **live JavaScript port** of `schelling.ml`: same
-rules, canvas rendering, segregation chart, and sliders for size, seuil, empty %, arrivals
-and init.
+rules, canvas rendering, segregation chart, and controls for size, seuil, empty %, arrivals,
+init, seed and speed. Reset replays the same seeded run; Step pauses automatic playback and
+advances one generation.
 
 ## Repository layout
 
@@ -100,6 +104,8 @@ and init.
 | `README.md` | this file |
 | `index.html` | project webpage + live demo (served by GitHub Pages) |
 | `schelling.ml` | the AI-modernized OCaml program (stdlib only, OCaml ≥ 4.08) |
+| `tests/` | dependency-free Node tests for the OCaml CLI and the browser demo |
+| `.github/workflows/ci.yml` | compiles the OCaml program and runs both test suites |
 | `.gitignore` | keeps build artifacts out of the repo |
 
 ## Running the OCaml code
@@ -114,6 +120,20 @@ Options: `--size n`, `--init checker|random`, `--empty-pct p`, `--arrivals k`,
 `--svg` writes one SVG image per generation; `--html` writes a standalone animated page
 with all generations. `empty-pct` must be in `[0,100]`; `arrivals`, `gens`, and
 `print-every` must be nonnegative.
+
+## Tests
+
+With OCaml ≥ 4.08 and Node.js ≥ 18 installed:
+
+```
+ocamlopt schelling.ml -o schelling
+node --test tests/demo.test.js tests/cli.test.js
+```
+
+The demo suite runs the actual inline JavaScript with mocked browser APIs. The CLI suite
+checks the compiled program, including seeded reproducibility, boundary behavior,
+population conservation, termination, invalid arguments, and SVG/HTML output. The CI
+workflow runs both suites on every push and pull request.
 
 ## History
 
